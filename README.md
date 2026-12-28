@@ -31,7 +31,7 @@ A simple card to display big numbers for sensors. It also supports severity leve
 | display_entity | string | optional | Entity whose value is shown as the card's text, instead of `entity`. `entity` still drives the progress bar, severity colors, and tap action. See [Displaying a different entity](#displaying-a-different-entity)
 | fill_color | string | `var(--label-badge-blue)` (light theme), `#01579b` (dark theme) | Bar fill color. Can be a hex value, CSS color name (e.g. green), or HA variable. Example: `var(--label-badge-green)`
 | from | string | `left` | Direction from where the bar will start filling: `left`, `right`, `top` or `bottom` (must have min/max specified)
-| full_height | boolean | true | Fill the container height. Leave `true` for normal dashboard/grid/sections placement. Set `false` to size the card to its content when placing it in a `picture-elements` card. See [Picture Elements](#picture-elements)
+| full_height | boolean | true | Fill the container height, with the text centered. Set `false` to size the card to its content: in a `picture-elements` card, or in a fixed-height grid cell where padding changes do not show. See [Card height](#card-height)
 | hideunit | boolean | optional | hide the unit of measurement if set to true. If absent, unit of measurement will be shown
 | max | number | optional | Maximum value. Must be specified if you added min. Values outside `min`/`max` are clamped, so the bar shows completely full above `max` and empty below `min`
 | max_entity | string | optional | Entity whose value is used as the maximum, overriding `max`. Falls back to `max` if the entity is unavailable or non-numeric. See [Dynamic min/max](#dynamic-minmax)
@@ -284,6 +284,13 @@ Customize font sizes independently from card scale:
   value_font_size: 48px
   card_padding: 15px 10px
 ```
+
+### Card height
+
+Set `full_height: false` when the card sits in a fixed-height container (for example a
+`layout-card` grid row) and you change its padding with `card_padding` or `card_mod`.
+With the default `true`, the card fills the container and centers the text, so the
+extra height hides the padding change.
 
 ### Picture Elements
 

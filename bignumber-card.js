@@ -1244,7 +1244,7 @@ class BigNumberCardEditor extends HTMLElement {
     displayContent.appendChild(this._createTextfield('display_attribute', 'Display attribute (optional)', this._config.display_attribute, 'Attribute of the display entity to show instead of its state'));
     displayContent.appendChild(this._createSwitch('hideunit', 'Hide unit of measurement', this._config.hideunit));
     // Default true; use !== false so an unset config shows the toggle as on (issue #13)
-    displayContent.appendChild(this._createSwitch('full_height', 'Fill container height (turn off for picture-elements)', this._config.full_height !== false));
+    displayContent.appendChild(this._createSwitch('full_height', 'Fill container height (turn off to size to content)', this._config.full_height !== false));
     displayContent.appendChild(this._createTextfield('round', 'Decimal places', this._config.round, 'Number of decimal places (0-20)', 'number', { min: 0, max: 20 }));
     // Default true; use !== false so an unset config shows the toggle as on (thousands separators enabled)
     displayContent.appendChild(this._createSwitch('use_grouping', 'Thousands separators', this._config.use_grouping !== false));

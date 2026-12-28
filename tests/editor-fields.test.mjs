@@ -42,7 +42,7 @@ describe('field types', () => {
     assert.equal(control(editor, 'Decimal places').value, 0);
     assert.equal(control(editor, 'Fill direction').value, 'top');
     assert.equal(control(editor, 'Unit position').value, 'left');
-    assert.equal(control(editor, 'Fill container height (turn off for picture-elements)').checked, false);
+    assert.equal(control(editor, 'Fill container height (turn off to size to content)').checked, false);
     assert.equal(control(editor, 'Hide unit of measurement').checked, true);
     const blank = await makeEditor({});
     assert.equal(control(blank, 'Entity').value, '');
