@@ -7,6 +7,9 @@ and this project uses [CalVer](https://calver.org/) (`YYYY.M.D`) versioning (Sem
 
 ## [Unreleased]
 
+### Changed
+- README and visual editor: `full_height` now explains when to turn it off besides `picture-elements`. In a fixed-height grid cell (for example a `layout-card` row) the default `true` fills the cell and centers the text, so a padding change from `card_padding` or `card_mod` does not show; `full_height: false` sizes the card to its content (issue #17, reported by [@utmba95](https://github.com/utmba95)). The editor switch is now "Fill container height (turn off to size to content)".
+
 ## [2026.11.28] - 2026-11-28
 
 Stable release of the 2026.11.26-beta.1 pre-release (details in its entry below). The README option tables now list required options first, then the rest A-Z.
