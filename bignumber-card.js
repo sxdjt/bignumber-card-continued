@@ -212,7 +212,8 @@ class BigNumberCard extends HTMLElement {
     // unchanged state would skip the repaint and leave the new card blank until the
     // entity changes (HA calls setConfig on the existing card when an edit is saved).
     // A fresh Symbol never equals a real state, attribute value or bound.
-    this._entityState = this._displayState = this._min = this._max = this._darkMode = Symbol('unpainted');
+    this._entityState = this._displayState = this._min = this._max = this._darkMode
+      = this._locale = this._formatEntityState = Symbol('unpainted');
     if (this._hass) this.hass = this._hass;
   }
 
@@ -418,19 +419,33 @@ class BigNumberCard extends HTMLElement {
     return undefined;
   }
 
-  // NEW: Format numbers with locale-aware thousands separators (PR #46 - issue #45)
-  // Uses toLocaleString() for automatic locale-based formatting
-  // Respects config.round setting for decimal precision
-  _formatNumber(value, config) {
-    // Use Number() instead of parseFloat() so strings like "2:13 PM" return NaN
-    // (parseFloat stops at the first non-numeric char and returns a partial value)
-    const numValue = Number(value);
-    if (isNaN(numValue)) {
-      return value;
+  // The Intl locale for the number format in the user's HA profile (issue #18). Mirrors
+  // numberFormatToLocale() in HA's frontend (src/common/number/format_number.ts), so the
+  // card writes numbers the way HA's own cards do. undefined means the browser's locale:
+  // the "system" format, and HA releases whose hass has no locale object.
+  _numberLocale(locale) {
+    switch (locale?.number_format) {
+      case 'comma_decimal': return ['en-US', 'en']; // 1,234,567.89
+      case 'decimal_comma': return ['de', 'es', 'it']; // 1.234.567,89
+      case 'space_comma': return ['fr', 'sv', 'cs']; // 1 234 567,89
+      case 'quote_decimal': return ['de-CH']; // 1'234'567.89
+      case 'none': return 'en-US'; // grouping is turned off in _formatNumber
+      case 'system': return undefined;
+      default: return locale?.language;
     }
+  }
+
+  // NEW: Format numbers with locale-aware thousands separators (PR #46 - issue #45)
+  // Uses the number format from the HA profile (issue #18), falling back to the browser
+  // locale. Respects config.round setting for decimal precision
+  // Only called with a value that Number() accepts; set hass sends the rest to
+  // _formatNonNumeric. Number(), not parseFloat(), so "2:13 PM" is not a number
+  // (parseFloat stops at the first non-numeric char and returns a partial value).
+  _formatNumber(value, config, locale) {
+    const numValue = Number(value);
 
     const options = {};
-    if (config.use_grouping === false) {
+    if (config.use_grouping === false || locale?.number_format === 'none') {
       options.useGrouping = false;
     }
     // toFixed() throws a RangeError outside 0-100 digits, which stopped set hass from
@@ -454,7 +469,45 @@ class BigNumberCard extends HTMLElement {
     // Object.is(-0, 0) is false, so this specifically targets -0 only.
     const normalizedValue = Object.is(roundedValue, -0) ? 0 : roundedValue;
 
-    return normalizedValue.toLocaleString(undefined, options);
+    // An invalid language tag makes toLocaleString throw a RangeError, which would stop
+    // set hass updating the card. Fall back to the browser locale.
+    try {
+      return normalizedValue.toLocaleString(this._numberLocale(locale), options);
+    } catch (e) {
+      return normalizedValue.toLocaleString(undefined, options);
+    }
+  }
+
+  // Text shown for a value that is not a number (issue #19): HA's own display text, as in
+  // its entity cards. Enum states are translated ("finish" -> "Finished"), unavailable and
+  // unknown are localized, timestamps are formatted. HA releases without these formatters,
+  // or a formatter that throws, show the raw value as before.
+  _formatNonNumeric(hass, source, attribute, value) {
+    // A missing attribute shows as before; HA's formatter would read it again and guess
+    if (value === undefined) return value;
+    try {
+      if (attribute) {
+        if (typeof hass.formatEntityAttributeValue === 'function') {
+          return hass.formatEntityAttributeValue(source, attribute, value);
+        }
+      } else if (typeof hass.formatEntityState === 'function') {
+        return hass.formatEntityState(source, value);
+      }
+    } catch (e) {
+      console.warn('BigNumberCard: could not format state', e);
+    }
+    return value;
+  }
+
+  // Separator between the value and its unit, as HA's frontend writes it (blankBeforeUnit
+  // and blankBeforePercent in src/common/translations/): none before "°", a no-break space
+  // before "%" only in the languages that write one, a no-break space before any other unit.
+  _blankBeforeUnit(unit, locale) {
+    if (unit === '°') return '';
+    if (locale && unit === '%') {
+      return ['cs', 'de', 'fi', 'fr', 'sk', 'sv'].includes(locale.language) ? '\u00A0' : '';
+    }
+    return '\u00A0';
   }
 
   set hass(hass) {
@@ -484,10 +537,12 @@ class BigNumberCard extends HTMLElement {
     // blanking the card - showing the raw number is more useful than showing nothing.
     let displayState = entityState;
     let displaySource = entity;
+    let displayAttribute = config.attribute;
     if (config.display_entity) {
       const configuredDisplay = hass.states[config.display_entity];
       if (configuredDisplay) {
         displaySource = configuredDisplay;
+        displayAttribute = config.display_attribute;
         displayState = config.display_attribute
           ? configuredDisplay.attributes[config.display_attribute]
           : configuredDisplay.state;
@@ -525,19 +580,27 @@ class BigNumberCard extends HTMLElement {
     // too; setProperty with an unchanged value is cheap, and this keeps the update in
     // one block rather than splitting it. A light/dark mode switch also repaints,
     // because the default fill color depends on it.
+    // A new locale (number format or language) or new formatters also repaint: HA replaces
+    // hass.locale when the profile changes, and hass.formatEntityState when its inputs
+    // change, for example when translations finish loading after the card first painted.
     const darkMode = Boolean(hass.themes?.darkMode);
-    if (entityState !== this._entityState || displayState !== this._displayState || darkMode !== this._darkMode) {
+    if (entityState !== this._entityState || displayState !== this._displayState || darkMode !== this._darkMode
+      || hass.locale !== this._locale || hass.formatEntityState !== this._formatEntityState) {
       root.querySelector("ha-card").style.setProperty('--bignumber-fill-color', `${this._getFillColor(entityState, config)}`);
       root.querySelector("ha-card").style.setProperty('--bignumber-text-color', `${this._getTextColor(entityState, config)}`);
       root.querySelector("ha-card").style.setProperty('--bignumber-background-color', `${this._getBackgroundColor(entityState, config)}`);
       this._entityState = entityState
       this._displayState = displayState
       this._darkMode = darkMode
+      this._locale = hass.locale
+      this._formatEntityState = hass.formatEntityState
       // NEW: Use locale-aware formatting (PR #46 - issue #45)
       // None detection stays on the PRIMARY entity: a display template producing
       // "unavailable / unavailable" is non-numeric even when the primary sensor is fine.
       const numValue = parseFloat(entityState);
-      let value = this._formatNumber(displayState, config);
+      let value = isNaN(Number(displayState))
+        ? this._formatNonNumeric(hass, displaySource, displayAttribute, displayState)
+        : this._formatNumber(displayState, config, hass.locale);
       // Built from text nodes, never innerHTML: the value can be any entity state (a
       // display_entity template, an MQTT sensor) and the unit comes from the entity too
       if (config.hideunit==true)
@@ -545,7 +608,10 @@ class BigNumberCard extends HTMLElement {
       else {
         const unitEl = document.createElement('small');
         unitEl.textContent = measurement;
-        const parts = config.unit_position === 'left' ? [unitEl, `${value}`] : [`${value}`, unitEl];
+        // Space after the value as HA writes it (issue #18). Left of the value (a currency
+        // symbol such as £5.06) stays without one: HA has no unit before a value.
+        const gap = measurement && config.unit_space !== false ? this._blankBeforeUnit(measurement, hass.locale) : '';
+        const parts = config.unit_position === 'left' ? [unitEl, `${value}`] : [`${value}${gap}`, unitEl];
         root.getElementById("value").replaceChildren(...parts);
       }
       if (this.isNoneConfig){
@@ -1253,6 +1319,8 @@ class BigNumberCardEditor extends HTMLElement {
       { value: 'right', label: 'Right (default) - e.g. 5.06 £' },
       { value: 'left',  label: 'Left - e.g. £ 5.06' }
     ]));
+    // Default true; use !== false so an unset config shows the toggle as on (issue #18)
+    displayContent.appendChild(this._createSwitch('unit_space', 'Space between value and unit', this._config.unit_space !== false));
 
     root.appendChild(this._createExpansionPanel('Display Options', displayContent));
 

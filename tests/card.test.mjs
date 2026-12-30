@@ -20,7 +20,7 @@ describe('registration', () => {
 describe('value', () => {
   test('shows the formatted state with its unit on the right', () => {
     const card = makeCard({ entity: 'sensor.p' }, makeHass({ 'sensor.p': W('19578') }));
-    assert.equal(valueEl(card).textContent, '19,578W');
+    assert.equal(valueEl(card).textContent, '19,578\u00A0W');
     assert.equal(valueEl(card).querySelector('small').textContent, 'W');
   });
 
@@ -66,9 +66,9 @@ describe('value', () => {
     const hass = makeHass({ 'sensor.p': W('42') });
     const card = makeCard({ entity: 'sensor.p', min: 0, max: 100 }, hass);
     card.setConfig({ entity: 'sensor.p', min: 0, max: 100, title: 'Power' });
-    assert.equal(valueEl(card).textContent, '42W', 'blank right after setConfig');
+    assert.equal(valueEl(card).textContent, '42\u00A0W', 'blank right after setConfig');
     card.hass = withStates(hass, {});
-    assert.equal(valueEl(card).textContent, '42W');
+    assert.equal(valueEl(card).textContent, '42\u00A0W');
     assert.equal(cssVar(card, '--bignumber-percent'), '58%');
   });
 

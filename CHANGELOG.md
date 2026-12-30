@@ -7,7 +7,14 @@ and this project uses [CalVer](https://calver.org/) (`YYYY.M.D`) versioning (Sem
 
 ## [Unreleased]
 
+IMPORTANT: a custom `unit` that starts with a space (such as `" %"` or `" pancakes/hour"`) now shows two spaces, because the card adds Home Assistant's space before the unit. Remove the leading space from `unit`, or set `unit_space: false` to keep the old spacing.
+
+### Added
+- `unit_space` option and "Space between value and unit" editor switch (default on). The card puts a space between the value and a unit on the right as Home Assistant does: a no-break space before most units (`5.06 kWh`), none before `°`, and before `%` only in languages that write one (`50%` in English, `50 %` in German). Before, the value and unit had no space between them unless the custom unit started with one (issue #18, reported by [@Scabattoir](https://github.com/Scabattoir)).
+
 ### Changed
+- Numbers use the number format from the Home Assistant user profile, as Home Assistant's own cards do, instead of the browser's locale. This adds `1'234.5` (quote_decimal) and `1234.5` (none), and fixes cards whose profile and browser language differ (issue #18, reported by [@Scabattoir](https://github.com/Scabattoir)). With "Use system locale", or on Home Assistant releases without the setting, the browser's locale still decides. `use_grouping: false` still turns grouping off.
+- Values that are not numbers are shown as Home Assistant shows them, through `hass.formatEntityState` (or `hass.formatEntityAttributeValue` for an attribute): enum states are translated (`finish` shows as `Finished`), `unavailable` and `unknown` are shown in the profile language, and timestamps are formatted. The bar, severity colors and the `noneString` / `noneCardClass` / `noneValueClass` checks still read the raw state. On Home Assistant releases without these formatters the raw state is shown as before (issue #19, reported by [@Scabattoir](https://github.com/Scabattoir)).
 - README and visual editor: `full_height` now explains when to turn it off besides `picture-elements`. In a fixed-height grid cell (for example a `layout-card` row) the default `true` fills the cell and centers the text, so a padding change from `card_padding` or `card_mod` does not show; `full_height: false` sizes the card to its content (issue #17, reported by [@utmba95](https://github.com/utmba95)). The editor switch is now "Fill container height (turn off to size to content)".
 
 ## [2026.11.28] - 2026-11-28

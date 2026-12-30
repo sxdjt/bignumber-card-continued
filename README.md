@@ -50,10 +50,11 @@ A simple card to display big numbers for sensors. It also supports severity leve
 | text_color | string | `var(--primary-text-color)` | Text color. Can be a hex value, CSS color name (e.g. green), or HA variable. Example: `var(--secondary-text-color)`
 | title | string | optional | Name to display on card
 | title_font_size | string | optional | Custom font size for title (e.g., "14px", "1rem"). Overrides scale-based sizing
-| unit | string | optional | Custom unit to display instead of entity's unit_of_measurement. Leave unset to use entity unit. Set to empty string "" to force no unit. Examples: " %", " pancakes/hour", "°F"
+| unit | string | optional | Custom unit to display instead of entity's unit_of_measurement. Leave unset to use entity unit. Set to empty string "" to force no unit. Examples: "%", "pancakes/hour", "°F". The space before it comes from `unit_space`, so do not start the unit with a space
 | unit_font_size | string | optional | Custom font size for unit of measurement (e.g., "20px", "1em"). Overrides default small-tag sizing
 | unit_position | string | `right` | Position of the unit relative to the value: `right` (default, e.g., `5.06 kWh`) or `left` (e.g., `£5.06`)
-| use_grouping | boolean | true | Show locale-aware thousands separators (e.g. `19,578`). Set `false` to suppress grouping and display the raw digits (e.g. `19578`)
+| unit_space | boolean | true | Put a space between the value and a unit on the right, as Home Assistant does: a no-break space before most units (`5.06 kWh`), none before `°`, and before `%` only in languages that write one (`50%` in English, `50 %` in German). A unit on the left gets no space. Set `false` for no space (`5.06kWh`)
+| use_grouping | boolean | true | Show thousands separators in the number format of your Home Assistant profile (e.g. `19,578`, `19.578`, `19'578`). Set `false` to suppress grouping and display the raw digits (e.g. `19578`)
 | value_font_size | string | optional | Custom font size for value (e.g., "30px", "2rem"). Overrides scale-based sizing
 
 #### Deprecated Option Names (Still Supported)
@@ -89,7 +90,8 @@ The deprecated names `bnStyle` and `color` also work in severity objects for bac
 
 ### Notes
 
-- Numbers are automatically formatted with the browser's locale-aware thousands separators (e.g., 19,578 in US, 19.578 in German)
+- Numbers use the number format set in your Home Assistant user profile (Profile -> Number format), the same as Home Assistant's own cards: `19,578.5`, `19.578,5`, `19 578,5` or `19'578.5`. With the "Use system locale" setting, or on Home Assistant releases without this setting, the browser's locale decides
+- Values that are not numbers are shown as Home Assistant shows them: enum states are translated (`finish` shows as `Finished`), `unavailable` and `unknown` are shown in your language, and timestamps are formatted. On Home Assistant releases without this formatting, the raw state is shown
 - Font sizes can be customized independently from the `scale` parameter for better layout control
 - Make sure you use ascending object values to have consistent behaviour
 - Values are the upper limit until which that severity is applied

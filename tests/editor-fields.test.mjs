@@ -19,9 +19,10 @@ describe('field types', () => {
     change(control(editor, 'Unit position'), 'value', 'left');
     change(control(editor, 'Hide unit of measurement'), 'checked', true);
     change(control(editor, 'Thousands separators'), 'checked', false);
+    change(control(editor, 'Space between value and unit'), 'checked', false);
     fireValue(control(editor, 'Scale (base unit)'), '30px');
     const c = lastConfig(editor);
-    assert.deepEqual([c.entity, c.min, c.max, c.from, c.unit_position, c.hideunit, c.use_grouping, c.scale], ['sensor.q', 0, 250, 'bottom', 'left', true, false, '30px']);
+    assert.deepEqual([c.entity, c.min, c.max, c.from, c.unit_position, c.hideunit, c.use_grouping, c.unit_space, c.scale], ['sensor.q', 0, 250, 'bottom', 'left', true, false, false, '30px']);
     fireValue(control(editor, 'Maximum value'), '');
     assert.equal('max' in lastConfig(editor), false);
   });
@@ -38,17 +39,19 @@ describe('field types', () => {
   });
 
   test('fields start from the config; defaults shown when unset', async () => {
-    const editor = await makeEditor({ entity: 'sensor.p', round: 0, from: 'top', unit_position: 'left', full_height: false, hideunit: true });
+    const editor = await makeEditor({ entity: 'sensor.p', round: 0, from: 'top', unit_position: 'left', full_height: false, hideunit: true, unit_space: false });
     assert.equal(control(editor, 'Decimal places').value, 0);
     assert.equal(control(editor, 'Fill direction').value, 'top');
     assert.equal(control(editor, 'Unit position').value, 'left');
     assert.equal(control(editor, 'Fill container height (turn off to size to content)').checked, false);
     assert.equal(control(editor, 'Hide unit of measurement').checked, true);
+    assert.equal(control(editor, 'Space between value and unit').checked, false);
     const blank = await makeEditor({});
     assert.equal(control(blank, 'Entity').value, '');
     assert.equal(control(blank, 'Scale (base unit)').value, '50px');
     assert.equal(control(blank, 'Fill direction').value, 'left');
     assert.equal(control(blank, 'Thousands separators').checked, true);
+    assert.equal(control(blank, 'Space between value and unit').checked, true);
     assert.equal(control(blank, 'Entity').required, true);
   });
 

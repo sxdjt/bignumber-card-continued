@@ -77,9 +77,10 @@ describe('value display', () => {
 
   test('attribute, hideunit, custom unit, use_grouping false', () => {
     const hass = makeHass({ 'climate.x': stateObj('heat', { current_temperature: 21.5, unit_of_measurement: 'C' }), 'sensor.big': stateObj('19578', { unit_of_measurement: 'W' }) });
-    assert.equal(valueEl(makeCard({ entity: 'climate.x', attribute: 'current_temperature' }, hass)).textContent, '21.5C');
+    assert.equal(valueEl(makeCard({ entity: 'climate.x', attribute: 'current_temperature' }, hass)).textContent, '21.5\u00A0C');
     assert.equal(valueEl(makeCard({ entity: 'sensor.big', hideunit: true }, hass)).textContent, '19,578');
-    assert.equal(valueEl(makeCard({ entity: 'sensor.big', unit: ' kW' }, hass)).textContent, '19,578 kW');
+    // A custom unit that starts with a space gets HA's space as well (issue #18, release note)
+    assert.equal(valueEl(makeCard({ entity: 'sensor.big', unit: ' kW' }, hass)).textContent, '19,578\u00A0 kW');
     assert.equal(valueEl(makeCard({ entity: 'sensor.big', use_grouping: false, unit: '' }, hass)).textContent, '19578');
   });
 
@@ -87,7 +88,7 @@ describe('value display', () => {
     const warn = mock.method(console, 'warn', () => {});
     const hass = makeHass({ 'sensor.p': stateObj('26', { unit_of_measurement: 'L' }), 'sensor.frac': stateObj('x', { text: '26 / 81' }) });
     assert.equal(valueEl(makeCard({ entity: 'sensor.p', display_entity: 'sensor.frac', display_attribute: 'text' }, hass)).textContent, '26 / 81');
-    assert.equal(valueEl(makeCard({ entity: 'sensor.p', display_entity: 'sensor.gone' }, hass)).textContent, '26L');
+    assert.equal(valueEl(makeCard({ entity: 'sensor.p', display_entity: 'sensor.gone' }, hass)).textContent, '26\u00A0L');
     assert.match(warn.mock.calls[0].arguments[0], /Display entity sensor\.gone not found/);
   });
 
@@ -246,5 +247,91 @@ describe('tap actions', () => {
     haCard(makeCard({ entity: 'fan.f', tap_action: { action: 'toggle', confirmation: {} } }, hass)).click();
     assert.deepEqual(browser.confirms, ['Are you sure you want to run this action?', 'Sure?', 'Are you sure you want to run this action?']);
     assert.equal(hass.calls.length, 2);
+  });
+});
+
+// Issues #18 and #19: numbers, non-numeric states and unit spacing follow HA's own
+// formatting (frontend src/common/number/format_number.ts, common/translations/)
+describe('HA formatting', () => {
+  const N = '1234567.89';
+  const shown = (config, hass) => valueEl(makeCard({ hideunit: true, ...config }, hass)).textContent;
+  const withLocale = (states, locale, extra = {}) => makeHass(states, { locale: { language: 'en', number_format: 'language', ...locale }, ...extra });
+
+  test('numbers follow the number format in the HA profile', () => {
+    const fmt = (number_format, language = 'en') => shown({ entity: 'sensor.n' }, withLocale({ 'sensor.n': N }, { number_format, language }));
+    assert.equal(fmt('comma_decimal', 'de'), '1,234,567.89');
+    assert.equal(fmt('decimal_comma'), '1.234.567,89');
+    assert.equal(fmt('space_comma'), (1234567.89).toLocaleString(['fr', 'sv', 'cs']));
+    assert.equal(fmt('quote_decimal'), (1234567.89).toLocaleString('de-CH'));
+    assert.equal(fmt('none'), '1234567.89');
+    assert.equal(fmt('system', 'de'), (1234567.89).toLocaleString());
+    assert.equal(fmt('language', 'de'), '1.234.567,89');
+  });
+
+  test('use_grouping false still wins; an invalid language falls back to the browser locale', () => {
+    assert.equal(shown({ entity: 'sensor.n', use_grouping: false }, withLocale({ 'sensor.n': N }, { number_format: 'comma_decimal' })), '1234567.89');
+    assert.equal(shown({ entity: 'sensor.n' }, withLocale({ 'sensor.n': N }, { language: 'not a locale!!' })), (1234567.89).toLocaleString());
+  });
+
+  test('a non-numeric state shows HA\'s display text for the entity shown', () => {
+    const seen = [];
+    const formatEntityState = (s, v) => { seen.push(`${s.attributes.id}:${v}`); return `F(${v})`; };
+    const hass = makeHass({ 'sensor.s': stateObj('finish', { id: 's' }), 'sensor.d': stateObj('auto_bed_leveling', { id: 'd' }), 'sensor.n': '5' }, { formatEntityState });
+    assert.equal(shown({ entity: 'sensor.s' }, hass), 'F(finish)');
+    assert.equal(shown({ entity: 'sensor.n', display_entity: 'sensor.d' }, hass), 'F(auto_bed_leveling)');
+    assert.equal(shown({ entity: 'sensor.n' }, hass), '5');
+    assert.deepEqual(seen, ['s:finish', 'd:auto_bed_leveling']);
+  });
+
+  test('a non-numeric attribute uses HA\'s attribute formatter; a missing attribute is not formatted', () => {
+    const formatEntityAttributeValue = (s, a, v) => `${a}=${v}`;
+    const states = { 'climate.c': stateObj('heat', { hvac_action: 'heating' }), 'sensor.n': '5' };
+    const hass = makeHass(states, { formatEntityAttributeValue, formatEntityState: () => 'wrong' });
+    assert.equal(shown({ entity: 'climate.c', attribute: 'hvac_action' }, hass), 'hvac_action=heating');
+    assert.equal(shown({ entity: 'sensor.n', display_entity: 'climate.c', display_attribute: 'hvac_action' }, hass), 'hvac_action=heating');
+    assert.equal(shown({ entity: 'climate.c', attribute: 'gone' }, hass), 'undefined');
+    // An HA release with formatEntityState but no attribute formatter shows the raw value
+    assert.equal(shown({ entity: 'climate.c', attribute: 'hvac_action' }, makeHass(states, { formatEntityState: () => 'wrong' })), 'heating');
+  });
+
+  test('a formatter that throws shows the raw state', () => {
+    const warn = mock.method(console, 'warn', () => {});
+    const hass = makeHass({ 'sensor.s': 'finish' }, { formatEntityState: () => { throw new Error('boom'); } });
+    assert.equal(shown({ entity: 'sensor.s' }, hass), 'finish');
+    assert.match(warn.mock.calls[0].arguments[0], /could not format state/);
+  });
+
+  test('None detection still reads the raw primary state', () => {
+    const hass = makeHass({ 'sensor.s': 'unavailable' }, { formatEntityState: () => 'Unavailable' });
+    assert.equal(shown({ entity: 'sensor.s', noneString: 'Offline' }, hass), 'Offline');
+    assert.equal(shown({ entity: 'sensor.s' }, hass), 'Unavailable');
+  });
+
+  test('a new locale or new formatters repaint with the state unchanged', () => {
+    const hass = withLocale({ 'sensor.n': N, 'sensor.s': 'finish' }, { number_format: 'comma_decimal' }, { formatEntityState: () => 'finish' });
+    const num = makeCard({ entity: 'sensor.n', hideunit: true }, hass);
+    num.hass = { ...hass, locale: { language: 'en', number_format: 'decimal_comma' } };
+    assert.equal(valueEl(num).textContent, '1.234.567,89');
+    const text = makeCard({ entity: 'sensor.s', hideunit: true }, hass);
+    text.hass = { ...hass, formatEntityState: () => 'Finished' };
+    assert.equal(valueEl(text).textContent, 'Finished');
+  });
+
+  test('unit spacing follows HA: no-break space, none before degrees, percent by language', () => {
+    const unit = (u, locale, config = {}) => valueEl(makeCard({ entity: 'sensor.u', ...config },
+      makeHass({ 'sensor.u': stateObj('20', { unit_of_measurement: u }) }, locale ? { locale } : {}))).textContent;
+    assert.equal(unit('kWh'), '20\u00A0kWh');
+    assert.equal(unit('°C'), '20\u00A0°C');
+    assert.equal(unit('°'), '20°');
+    assert.equal(unit('%', { language: 'en', number_format: 'language' }), '20%');
+    assert.equal(unit('%', { language: 'de', number_format: 'language' }), '20\u00A0%');
+    assert.equal(unit('%'), '20\u00A0%');
+  });
+
+  test('no space with unit_space false, an empty unit, or the unit on the left', () => {
+    const hass = makeHass({ 'sensor.u': stateObj('20', { unit_of_measurement: 'kWh' }) });
+    assert.equal(valueEl(makeCard({ entity: 'sensor.u', unit_space: false }, hass)).textContent, '20kWh');
+    assert.equal(valueEl(makeCard({ entity: 'sensor.u', unit: '' }, hass)).textContent, '20');
+    assert.equal(valueEl(makeCard({ entity: 'sensor.u', unit: '£', unit_position: 'left' }, hass)).textContent, '£20');
   });
 });
