@@ -42,6 +42,7 @@ A simple card to display big numbers for sensors. It also supports severity leve
 | noneCardClass | string | optional | CSS class to add to the card when the value is not a number (e.g. `unavailable`). See [Handling None Values](#handling-none-values)
 | noneString | string | optional | Text to show instead of the value when it is not a number
 | noneValueClass | string | optional | CSS class to add to the value when it is not a number
+| number_format | string | optional | Number format for this card, in place of the one in your Home Assistant profile: `comma_decimal` (`1,234,567.89`), `decimal_comma` (`1.234.567,89`), `space_comma` (`1 234 567,89`), `quote_decimal` (`1'234'567.89`), `none` (`1234567.89`), `language` (the profile language's format) or `system` (the browser's locale). Leave unset to follow the profile
 | opacity | string | `0.7` | Opacity of the unit text (0 to 1)
 | round | int | optional | Number of decimals to round to, 0-20 (values outside are clamped). If not present, do not round
 | scale | string | 50px | Base scale for card: '50px'
@@ -90,7 +91,7 @@ The deprecated names `bnStyle` and `color` also work in severity objects for bac
 
 ### Notes
 
-- Numbers use the number format set in your Home Assistant user profile (Profile -> Number format), the same as Home Assistant's own cards: `19,578.5`, `19.578,5`, `19 578,5` or `19'578.5`. With the "Use system locale" setting, or on Home Assistant releases without this setting, the browser's locale decides
+- Numbers use the number format set in your Home Assistant user profile (Profile -> Number format), the same as Home Assistant's own cards: `19,578.5`, `19.578,5`, `19 578,5` or `19'578.5`. With the "Use system locale" setting, or on Home Assistant releases without this setting, the browser's locale decides. `number_format` sets the format for one card
 - Values that are not numbers are shown as Home Assistant shows them: enum states are translated (`finish` shows as `Finished`), `unavailable` and `unknown` are shown in your language, and timestamps are formatted. On Home Assistant releases without this formatting, the raw state is shown
 - Font sizes can be customized independently from the `scale` parameter for better layout control
 - Make sure you use ascending object values to have consistent behaviour

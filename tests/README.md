@@ -28,7 +28,7 @@ IMPORTANT: never pass a DOM node to `assert` (`assert.equal(el, null)`, `assert.
 npm run coverage
 ```
 
-Every function and every branch in `bignumber-card.js` is covered (75/75 functions, 361/361 branches). Keep both at 100%: a change that adds a function or branch should add the test that covers it. For a per-line list of gaps, add `--test-reporter=lcov --test-reporter-destination=<file>` and look for `FNDA:0` and `BRDA:...,0` lines.
+Every function and every branch in `bignumber-card.js` is covered (76/76 functions, 365/365 branches). Keep both at 100%: a change that adds a function or branch should add the test that covers it. For a per-line list of gaps, add `--test-reporter=lcov --test-reporter-destination=<file>` and look for `FNDA:0` and `BRDA:...,0` lines.
 
 ## Files
 

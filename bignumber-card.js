@@ -435,6 +435,12 @@ class BigNumberCard extends HTMLElement {
     }
   }
 
+  // The profile locale with the card's own number_format, if set, in place of the
+  // profile's. Works without hass.locale too: every format but "language" names its locale.
+  _numberFormatLocale(locale, config) {
+    return config.number_format ? { ...locale, number_format: config.number_format } : locale;
+  }
+
   // NEW: Format numbers with locale-aware thousands separators (PR #46 - issue #45)
   // Uses the number format from the HA profile (issue #18), falling back to the browser
   // locale. Respects config.round setting for decimal precision
@@ -600,7 +606,7 @@ class BigNumberCard extends HTMLElement {
       const numValue = parseFloat(entityState);
       let value = isNaN(Number(displayState))
         ? this._formatNonNumeric(hass, displaySource, displayAttribute, displayState)
-        : this._formatNumber(displayState, config, hass.locale);
+        : this._formatNumber(displayState, config, this._numberFormatLocale(hass.locale, config));
       // Built from text nodes, never innerHTML: the value can be any entity state (a
       // display_entity template, an MQTT sensor) and the unit comes from the entity too
       if (config.hideunit==true)
@@ -1314,6 +1320,17 @@ class BigNumberCardEditor extends HTMLElement {
     displayContent.appendChild(this._createTextfield('round', 'Decimal places', this._config.round, 'Number of decimal places (0-20)', 'number', { min: 0, max: 20 }));
     // Default true; use !== false so an unset config shows the toggle as on (thousands separators enabled)
     displayContent.appendChild(this._createSwitch('use_grouping', 'Thousands separators', this._config.use_grouping !== false));
+    // Empty value removes the key, so the card follows the profile again (issue #18)
+    displayContent.appendChild(this._createSelect('number_format', 'Number format', this._config.number_format || '', [
+      { value: '', label: 'Profile setting (default)' },
+      { value: 'language', label: 'Profile language' },
+      { value: 'system', label: 'Browser locale' },
+      { value: 'comma_decimal', label: '1,234,567.89' },
+      { value: 'decimal_comma', label: '1.234.567,89' },
+      { value: 'space_comma', label: '1 234 567,89' },
+      { value: 'quote_decimal', label: "1'234'567.89" },
+      { value: 'none', label: '1234567.89 (no separators)' }
+    ]));
     displayContent.appendChild(this._createTextfield('unit', 'Custom unit', this._config.unit, 'Override entity unit of measurement'));
     displayContent.appendChild(this._createSelect('unit_position', 'Unit position', this._config.unit_position || 'right', [
       { value: 'right', label: 'Right (default) - e.g. 5.06 £' },

@@ -268,6 +268,14 @@ describe('HA formatting', () => {
     assert.equal(fmt('language', 'de'), '1.234.567,89');
   });
 
+  test('number_format on the card overrides the profile, with or without hass.locale', () => {
+    const de = withLocale({ 'sensor.n': N }, { language: 'de', number_format: 'comma_decimal' });
+    assert.equal(shown({ entity: 'sensor.n', number_format: 'quote_decimal' }, de), (1234567.89).toLocaleString('de-CH'));
+    assert.equal(shown({ entity: 'sensor.n', number_format: 'language' }, de), '1.234.567,89');
+    assert.equal(shown({ entity: 'sensor.n', number_format: 'none' }, de), '1234567.89');
+    assert.equal(shown({ entity: 'sensor.n', number_format: 'decimal_comma' }, makeHass({ 'sensor.n': N })), '1.234.567,89');
+  });
+
   test('use_grouping false still wins; an invalid language falls back to the browser locale', () => {
     assert.equal(shown({ entity: 'sensor.n', use_grouping: false }, withLocale({ 'sensor.n': N }, { number_format: 'comma_decimal' })), '1234567.89');
     assert.equal(shown({ entity: 'sensor.n' }, withLocale({ 'sensor.n': N }, { language: 'not a locale!!' })), (1234567.89).toLocaleString());

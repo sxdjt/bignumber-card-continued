@@ -11,6 +11,7 @@ IMPORTANT: a custom `unit` that starts with a space (such as `" %"` or `" pancak
 
 ### Added
 - `unit_space` option and "Space between value and unit" editor switch (default on). The card puts a space between the value and a unit on the right as Home Assistant does: a no-break space before most units (`5.06 kWh`), none before `°`, and before `%` only in languages that write one (`50%` in English, `50 %` in German). Before, the value and unit had no space between them unless the custom unit started with one (issue #18, reported by [@Scabattoir](https://github.com/Scabattoir)).
+- `number_format` option and "Number format" editor select: sets the number format for one card, in place of the profile's (`comma_decimal`, `decimal_comma`, `space_comma`, `quote_decimal`, `none`, `language`, `system`). Works on Home Assistant releases without the profile setting too (issue #18).
 
 ### Changed
 - Numbers use the number format from the Home Assistant user profile, as Home Assistant's own cards do, instead of the browser's locale. This adds `1'234.5` (quote_decimal) and `1234.5` (none), and fixes cards whose profile and browser language differ (issue #18, reported by [@Scabattoir](https://github.com/Scabattoir)). With "Use system locale", or on Home Assistant releases without the setting, the browser's locale still decides. `use_grouping: false` still turns grouping off.
