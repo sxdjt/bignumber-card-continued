@@ -7,6 +7,10 @@ and this project uses [CalVer](https://calver.org/) (`YYYY.M.D`) versioning (Sem
 
 ## [Unreleased]
 
+## [2027.1.1] - 2027-01-01
+
+Stable release of the 2026.12.29-beta.1 pre-release (details in its entry below).
+
 ## [2026.12.29-beta.1] - 2026-12-29 (pre-release)
 
 IMPORTANT: a custom `unit` that starts with a space (such as `" %"` or `" pancakes/hour"`) now shows two spaces, because the card adds Home Assistant's space before the unit. Remove the leading space from `unit`, or set `unit_space: false` to keep the old spacing.
